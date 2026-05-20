@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risco, Chance e OR vs RR — Epidemiologia UFCSPA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:  #1A3A6B;
+    --gold:  #B8914A;
+    --ink:   #1C1C1C;
+    --smoke: #8A8A82;
+    --mist:  #E8E8E4;
+    --fog:   #F2F2EE;
+    --bg:    #FAFAF8;
+    --blue-l:#E6F1FB;
+    --blue-d:#0C447C;
+    --amb-l: #FAEEDA;
+    --amb-d: #633806;
+    --grn-l: #EAF3DE;
+    --grn-d: #27500A;
+    --red-l: #FCEBEB;
+    --red-d: #791F1F;
+    --warn-l:#FEF3E8;
+    --warn-d:#7A3010;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── header ── */
+  .site-header {
+    border-bottom: 1px solid var(--mist);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .site-header h1 {
+    font-family: 'Lora', serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--navy);
+  }
+  .site-header span {
+    font-size: 0.78rem;
+    color: var(--smoke);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-pills {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5rem;
+  }
+  .nav-pills a {
+    font-size: 0.8rem;
+    color: var(--smoke);
+    text-decoration: none;
+    padding: 0.3rem 0.75rem;
+    border-radius: 99px;
+    border: 1px solid var(--mist);
+    transition: all 0.18s;
+    text-align: center;
+  }
+  .nav-pills a:hover { background: var(--fog); color: var(--navy); }
+
+  /* ── layout ── */
+  main { max-width: 920px; margin: 0 auto; padding: 2.5rem 2rem 5rem; }
+
+  .section {
+    margin-bottom: 4rem;
+    scroll-margin-top: 5rem;
+  }
+  .section-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+  .section-title {
+    font-family: 'Lora', serif;
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+    line-height: 1.25;
+  }
+  .section-sub {
+    font-size: 0.92rem;
+    color: var(--smoke);
+    margin-bottom: 1.75rem;
+    max-width: 640px;
+  }
+
+  /* ── gold rule ── */
+  .gold-rule {
+    width: 2.5rem;
+    height: 2px;
+    background: var(--gold);
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── card ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--mist);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ── controls ── */
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .control-row label {
+    font-size: 0.82rem;
+    color: var(--smoke);
+    white-space: nowrap;
+    min-width: 200px;
+  }
+  .control-row input[type=range] {
+    flex: 1;
+    accent-color: var(--navy);
+    height: 4px;
+    cursor: pointer;
+  }
+  .control-row .val {
+    font-size: 1rem;
+    font-weight: 500;
+    min-width: 3.5rem;
+    text-align: right;
+    color: var(--navy);
+  }
+
+  /* ── stat cards ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin: 1.25rem 0;
+  }
+  .stat {
+    background: var(--fog);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--smoke);
+    margin-bottom: 0.2rem;
+  }
+  .stat-formula {
+    font-size: 0.78rem;
+    color: var(--smoke);
+    margin-bottom: 0.5rem;
+    font-style: italic;
+  }
+  .stat-val {
+    font-family: 'Lora', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+  .stat-val.blue { color: var(--blue-d); }
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.diff { color: var(--navy); }
+
+  /* ── crowd viz ── */
+  .crowd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 1.1rem;
+    background: var(--fog);
+    border-radius: 8px;
+    margin: 1rem 0;
+  }
+  .person {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: background 0.25s;
+  }
+  .person.sick   { background: var(--blue-d); }
+  .person.well   { background: var(--mist); }
+
+  /* ── verdict banner ── */
+  .verdict {
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    border-left: 3px solid transparent;
+    margin-top: 1rem;
+    transition: background 0.3s;
+  }
+  .verdict.rare {
+    background: var(--grn-l);
+    border-color: #3B6D11;
+    color: var(--grn-d);
+  }
+  .verdict.common {
+    background: var(--warn-l);
+    border-color: #C0703A;
+    color: var(--warn-d);
+  }
+
+  /* ── 2x2 table ── */
+  .tbl-wrap { overflow-x: auto; margin: 1rem 0; }
+  table.tbl {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.88rem;
+  }
+  table.tbl th, table.tbl td {
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--mist);
+    text-align: center;
+  }
+  table.tbl thead th {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 500;
+  }
+  table.tbl tbody tr:nth-child(even) td { background: var(--fog); }
+  table.tbl .hi { font-family: 'Lora', serif; font-size: 1.2rem; color: var(--gold); }
+  table.tbl .row-head { text-align: left; color: var(--smoke); font-weight: 400; }
+
+  /* ── chart container ── */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    margin: 1rem 0;
+  }
+
+  /* ── derivation steps ── */
+  .steps { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0; }
+  .step {
+    display: grid;
+    grid-template-columns: 1.8rem 10rem 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--fog);
+    border-radius: 8px;
+    border-left: 3px solid var(--gold);
+    font-size: 0.88rem;
+  }
+  .step.key {
+    background: var(--blue-l);
+    border-color: var(--navy);
+  }
+  .step-n { font-family: 'Lora', serif; font-style: italic; color: var(--gold); font-size: 0.9rem; }
+  .step.key .step-n { color: var(--navy); }
+  .step-desc { color: var(--smoke); font-size: 0.82rem; }
+  .step-formula { font-family: 'Lora', serif; font-size: 1.05rem; color: var(--ink); }
+  .step.key .step-formula { color: var(--navy); font-weight: 500; }
+
+  /* ── zone cards ── */
+  .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1rem 0; }
+  .zone {
+    border-radius: 10px;
+    padding: 1.1rem;
+    border-top: 3px solid transparent;
+  }
+  .zone-range { font-size: 0.78rem; font-weight: 500; margin-bottom: 0.4rem; }
+  .zone-label { font-family: 'Lora', serif; font-size: 1.1rem; margin-bottom: 0.7rem; }
+  .zone-body { font-size: 0.82rem; line-height: 1.6; }
+  .zone.green { background: var(--grn-l); border-color: #3B6D11; color: var(--grn-d); }
+  .zone.amber { background: var(--amb-l); border-color: #854F0B; color: var(--amb-d); }
+  .zone.red   { background: var(--red-l); border-color: #A32D2D; color: var(--red-d); }
+
+  /* ── divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--mist);
+    margin: 3rem 0;
+  }
+
+  /* ── note box ── */
+  .note {
+    background: var(--fog);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+    padding: 0.8rem 1rem;
+    font-size: 0.86rem;
+    color: var(--ink);
+    margin-top: 1rem;
+  }
+
+  /* ── formula highlight ── */
+  .formula-box {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    font-family: 'Lora', serif;
+    font-size: 1.4rem;
+    text-align: center;
+    margin: 1rem 0;
+    letter-spacing: 0.02em;
+  }
+  .formula-box span { color: var(--gold); }
+
+  /* ── legend ── */
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.8rem;
+    color: var(--smoke);
+    margin-bottom: 0.5rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 24px; height: 3px; border-radius: 2px;
+  }
+
+  /* ── footer ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 0.78rem;
+    color: var(--smoke);
+    border-top: 1px solid var(--mist);
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .zones { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 1.5rem 1fr; grid-template-rows: auto auto; }
+    .step-formula { grid-column: 1 / -1; }
+    .control-row label { min-width: 140px; }
+    .nav-pills { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>Risco, Chance &amp; OR vs RR</h1>
+  <span>Epidemiologia · UFCSPA</span>
+  <nav class="nav-pills">
+    <a href="#painel1">Risco vs. Chance</a>
+    <a href="#painel2">OR vs. RR</a>
+    <a href="#derivacao">Raciocínio matemático</a>
+    <a href="#zonas">Regra prática</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ══════════════════════════════════════════════
+     PAINEL 1 — RISCO vs CHANCE
+     ══════════════════════════════════════════════ -->
+<section class="section" id="painel1">
+  <div class="section-label">Painel 1</div>
+  <h2 class="section-title">Risco vs. Chance — visualização direta</h2>
+  <p class="section-sub">Ajuste quantas pessoas adoecem num grupo de 20 e observe como risco e chance diferem — e por que convergem quando o evento é raro.</p>
+  <div class="gold-rule"></div>
+
+  <div class="card">
+    <div class="control-row">
+      <label>Pessoas que adoecem (de 20)</label>
+      <input type="range" id="p1-sl" min="1" max="19" value="3" step="1">
+      <span class="val" id="p1-sl-out">3</span>
+    </div>
+
+    <div id="p1-crowd" class="crowd"></div>
+
+    <div style="display:flex;gap:1rem;font-size:0.82rem;color:var(--smoke);margin-bottom:0.5rem;">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:var(--blue-d);display:inline-block;"></span> doentes
+      </span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:var(--mist);display:inline-block;"></span> saudáveis
+      </span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Risco</div>
+        <div class="stat-formula">doentes ÷ total</div>
+        <div class="stat-val blue" id="p1-risk-frac">3 ÷ 20</div>
+        <div style="font-size:1.1rem;color:var(--blue-d);font-weight:500;margin-top:4px;" id="p1-risk-val">= 0,150</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Chance <em>(odds)</em></div>
+        <div class="stat-formula">doentes ÷ não-doentes</div>
+        <div class="stat-val gold" id="p1-odds-frac">3 ÷ 17</div>
+        <div style="font-size:1.1rem;color:var(--gold);font-weight:500;margin-top:4px;" id="p1-odds-val">= 0,176</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Diferença relativa</div>
+        <div class="stat-formula">(chance − risco) ÷ risco</div>
+        <div class="stat-val diff" id="p1-diff-val">+17,6%</div>
+        <div style="font-size:0.78rem;color:var(--smoke);margin-top:4px;" id="p1-diff-note">chance supera risco</div>
+      </div>
+    </div>
+
+    <div id="p1-verdict" class="verdict rare"></div>
+  </div>
+
+  <div class="note">
+    <strong>Fórmula:</strong> chance = risco ÷ (1 − risco) &nbsp;·&nbsp;
+    Quando o risco é pequeno, (1 − risco) ≈ 1 e chance ≈ risco.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ══════════════════════════════════════════════
+     PAINEL 2 — OR vs RR (prevalência variável)
+     ══════════════════════════════════════════════ -->
+<section class="section" id="painel2">
+  <div class="section-label">Painel 2</div>
+  <h2 class="section-title">OR vs. RR — o efeito da prevalência</h2>
+  <p class="section-sub">Fixe um RR verdadeiro e veja como o OR calculado se afasta (ou se aproxima) conforme a prevalência do desfecho nos não-expostos muda.</p>
+  <div class="gold-rule"></div>
+
+  <div class="card">
+    <div class="control-row">
+      <label>Prevalência nos não-expostos (p₀)</label>
+      <input type="range" id="p2-prev" min="1" max="50" value="5" step="1">
+      <span class="val" id="p2-prev-out">5%</span>
+    </div>
+    <div class="control-row">
+      <label>RR verdadeiro</label>
+      <input type="range" id="p2-rr" min="2" max="10" value="3" step="1">
+      <span class="val" id="p2-rr-out">3×</span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Prevalência nos expostos (p₁)</div>
+        <div class="stat-val blue" id="p2-p1-out">15%</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">RR verdadeiro</div>
+        <div class="stat-val blue" id="p2-rr-card">3,00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">OR calculado</div>
+        <div class="stat-val gold" id="p2-or-card">3,35</div>
+      </div>
+    </div>
+
+    <!-- 2x2 table -->
+    <div class="tbl-wrap">
+      <table class="tbl" id="p2-tbl">
+        <thead>
+          <tr>
+            <th style="text-align:left;">N = 10.000</th>
+            <th>Com doença</th>
+            <th>Sem doença</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="p2-tbody"></tbody>
+      </table>
+    </div>
+    <div style="font-size:0.78rem;color:var(--smoke);margin-top:0.25rem;">
+      OR = (a×d) ÷ (b×c) &nbsp;·&nbsp; RR = [a÷(a+b)] ÷ [c÷(c+d)]
+    </div>
+
+    <div id="p2-verdict" class="verdict rare" style="margin-top:1rem;"></div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <span style="font-size:0.82rem;color:var(--smoke);">OR e RR conforme prevalência varia (RR fixo = <span id="p2-rr-legend">3</span>×)</span>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#185FA5;"></span> RR</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#B8914A;border-top:3px dashed #B8914A;background:transparent;"></span> OR</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="p2-chart" role="img" aria-label="Gráfico mostrando OR e RR em função da prevalência"></canvas>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ══════════════════════════════════════════════
+     DERIVAÇÃO MATEMÁTICA
+     ══════════════════════════════════════════════ -->
+<section class="section" id="derivacao">
+  <div class="section-label">Derivação</div>
+  <h2 class="section-title">Por que OR ≈ RR quando p → 0?</h2>
+  <p class="section-sub">Passo a passo da relação matemática entre os dois.</p>
+  <div class="gold-rule"></div>
+
+  <div class="formula-box">OR = RR × <span>(1 − p₀) ÷ (1 − p₁)</span></div>
+
+  <div class="steps">
+    <div class="step">
+      <span class="step-n">01</span>
+      <span class="step-desc">Definição de chance</span>
+      <span class="step-formula">chance = p ÷ (1 − p)</span>
+    </div>
+    <div class="step">
+      <span class="step-n">02</span>
+      <span class="step-desc">OR é razão de duas chances</span>
+      <span class="step-formula">OR = [p₁÷(1−p₁)] ÷ [p₀÷(1−p₀)]</span>
+    </div>
+    <div class="step">
+      <span class="step-n">03</span>
+      <span class="step-desc">Reorganizando</span>
+      <span class="step-formula">OR = (p₁÷p₀) × [(1−p₀)÷(1−p₁)]</span>
+    </div>
+    <div class="step">
+      <span class="step-n">04</span>
+      <span class="step-desc">Identificando o RR</span>
+      <span class="step-formula">OR = RR × fator extra</span>
+    </div>
+    <div class="step">
+      <span class="step-n">05</span>
+      <span class="step-desc">Quando p₀ e p₁ → 0</span>
+      <span class="step-formula">(1−p₀) ≈ 1 e (1−p₁) ≈ 1 → fator extra → 1</span>
+    </div>
+    <div class="step key">
+      <span class="step-n">∴</span>
+      <span class="step-desc">Conclusão</span>
+      <span class="step-formula">OR → RR quando a doença é rara</span>
+    </div>
+  </div>
+
+  <div class="note">
+    O "fator extra" (1−p₀)÷(1−p₁) é sempre &gt; 1 quando p₁ &gt; p₀ (ou seja, quando o fator é de risco). Por isso o OR <em>sempre superestima</em> o RR — e quanto mais comum a doença, maior a distorção.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ══════════════════════════════════════════════
+     ZONAS DE CONFIANÇA
+     ══════════════════════════════════════════════ -->
+<section class="section" id="zonas">
+  <div class="section-label">Regra prática</div>
+  <h2 class="section-title">Quando confiar no OR como estimativa do RR?</h2>
+  <p class="section-sub">Prevalência do desfecho nos controles (p₀) como critério de decisão.</p>
+  <div class="gold-rule"></div>
+
+  <div class="zones">
+    <div class="zone green">
+      <div class="zone-range">Prevalência &lt; 10%</div>
+      <div class="zone-label">OR ≈ RR</div>
+      <div class="zone-body">
+        Diferença tipicamente &lt; 15%.<br>
+        OR é estimativa válida do RR.<br>
+        <strong>Uso seguro em caso-controle.</strong>
+      </div>
+    </div>
+    <div class="zone amber">
+      <div class="zone-range">Prevalência 10–30%</div>
+      <div class="zone-label">OR moderadamente &gt; RR</div>
+      <div class="zone-body">
+        Diferença de 15–50%.<br>
+        Interpretar com cautela.<br>
+        <strong>Reportar OR sem extrapolar para RR.</strong>
+      </div>
+    </div>
+    <div class="zone red">
+      <div class="zone-range">Prevalência &gt; 30%</div>
+      <div class="zone-label">OR &gt;&gt; RR</div>
+      <div class="zone-body">
+        Diferença &gt; 50%.<br>
+        OR superestima expressivamente.<br>
+        <strong>Não converter OR em RR diretamente.</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Regra dos 10%:</strong> se a prevalência do desfecho nos controles for &lt; 10%, OR ≈ RR e o estudo caso-controle é válido para estimar o risco relativo.
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div>Profa. Dra. Andréia Turmina Fontanella</div>
+  <div style="margin-top:0.3rem;">Epidemiologia · UFCSPA · Atualizado em 20 de maio de 2025</div>
+</footer>
+
+<script>
+// ── Painel 1: Risco vs Chance ─────────────────────────────
+const p1sl   = document.getElementById('p1-sl');
+const p1slOut= document.getElementById('p1-sl-out');
+
+function updateP1() {
+  const d = +p1sl.value, N = 20, h = N - d;
+  p1slOut.textContent = d;
+
+  // crowd
+  const crowd = document.getElementById('p1-crowd');
+  crowd.innerHTML = '';
+  for (let i = 0; i < N; i++) {
+    const el = document.createElement('div');
+    el.className = 'person ' + (i < d ? 'sick' : 'well');
+    el.title = i < d ? 'Doente' : 'Saudável';
+    crowd.appendChild(el);
+  }
+
+  const risk = d / N;
+  const odds = d / h;
+  const diffPct = ((odds - risk) / risk * 100);
+
+  document.getElementById('p1-risk-frac').textContent = `${d} ÷ ${N}`;
+  document.getElementById('p1-risk-val').textContent  = `= ${risk.toFixed(3).replace('.',',')}`;
+  document.getElementById('p1-odds-frac').textContent = `${d} ÷ ${h}`;
+  document.getElementById('p1-odds-val').textContent  = `= ${odds.toFixed(3).replace('.',',')}`;
+  document.getElementById('p1-diff-val').textContent  = `+${diffPct.toFixed(1).replace('.',',')}%`;
+
+  const isRare = risk <= 0.10;
+  const v = document.getElementById('p1-verdict');
+  v.className = 'verdict ' + (isRare ? 'rare' : 'common');
+  if (isRare) {
+    v.innerHTML = `<strong>Doença rara (${d}/20 = ${(risk*100).toFixed(0)}%)</strong> — risco = ${risk.toFixed(3).replace('.',',')} e chance = ${odds.toFixed(3).replace('.',',')}. Diferença de apenas ${diffPct.toFixed(1).replace('.',',')}%. O OR seria uma boa aproximação do RR neste cenário.`;
+  } else {
+    v.innerHTML = `<strong>Doença comum (${d}/20 = ${(risk*100).toFixed(0)}%)</strong> — risco = ${risk.toFixed(3).replace('.',',')} e chance = ${odds.toFixed(3).replace('.',',')}. Diferença de ${diffPct.toFixed(1).replace('.',',')}%. O OR superestimaria o RR — interpretar com cautela.`;
+  }
+}
+
+p1sl.addEventListener('input', updateP1);
+updateP1();
+
+// ── Painel 2: OR vs RR ────────────────────────────────────
+const p2prev  = document.getElementById('p2-prev');
+const p2rr    = document.getElementById('p2-rr');
+
+let chartInst = null;
+
+function calcP2(p0pct, rrVal) {
+  const p0 = p0pct / 100;
+  const p1 = Math.min(p0 * rrVal, 0.9999);
+  const N = 10000, nE = N/2, nU = N/2;
+  const a = Math.round(p1 * nE), b = nE - a;
+  const c = Math.round(p0 * nU), d = nU - c;
+  const OR = (a * d) / (b * c);
+  const RR = (a / nE) / (c / nU);
+  return { a, b, c, d, OR, RR, p0, p1 };
+}
+
+function fmt2(n) { return n.toFixed(2).replace('.', ','); }
+
+function updateP2() {
+  const p0pct = +p2prev.value;
+  const rrVal = +p2rr.value;
+  document.getElementById('p2-prev-out').textContent = p0pct + '%';
+  document.getElementById('p2-rr-out').textContent   = rrVal + '×';
+  document.getElementById('p2-rr-legend').textContent = rrVal;
+
+  const { a, b, c, d, OR, RR, p1 } = calcP2(p0pct, rrVal);
+
+  document.getElementById('p2-p1-out').textContent  = (p1*100).toFixed(1).replace('.',',') + '%';
+  document.getElementById('p2-rr-card').textContent = fmt2(RR);
+  document.getElementById('p2-or-card').textContent = fmt2(OR);
+
+  // table
+  const rows = [['Exposto', a, b, a+b], ['Não-exposto', c, d, c+d]];
+  document.getElementById('p2-tbody').innerHTML = rows.map((r,ri) =>
+    `<tr>
+      <td class="row-head">${r[0]}</td>
+      ${[1,2,3].map(ci => {
+        const hi = (ri===0&&ci===1)||(ri===1&&ci===2);
+        return `<td class="${hi?'hi':''}">${r[ci].toLocaleString('pt-BR')}</td>`;
+      }).join('')}
+    </tr>`
+  ).join('');
+
+  // verdict
+  const diff = ((OR - RR) / RR * 100);
+  const isRare = p0pct <= 10;
+  const v = document.getElementById('p2-verdict');
+  v.className = 'verdict ' + (isRare ? 'rare' : 'common');
+  v.innerHTML = isRare
+    ? `<strong>Doença rara (p₀ = ${p0pct}%)</strong> — OR = ${fmt2(OR)} e RR = ${fmt2(RR)}. Diferença de apenas ${diff.toFixed(1).replace('.',',')}%. O OR é uma boa estimativa do RR.`
+    : `<strong>Doença comum (p₀ = ${p0pct}%)</strong> — OR = ${fmt2(OR)} e RR = ${fmt2(RR)}. Diferença de ${diff.toFixed(1).replace('.',',')}%. O OR superestima o RR significativamente.`;
+
+  buildChart(rrVal);
+}
+
+function buildChart(rrVal) {
+  const labels = [], orData = [], rrData = [];
+  for (let p = 1; p <= 50; p++) {
+    const { OR, RR } = calcP2(p, rrVal);
+    labels.push(p + '%');
+    orData.push(parseFloat(OR.toFixed(3)));
+    rrData.push(parseFloat(RR.toFixed(3)));
+  }
+
+  const ctx = document.getElementById('p2-chart');
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'RR', data: rrData,
+          borderColor: '#185FA5', borderWidth: 2.5,
+          pointRadius: 0, tension: 0.3, fill: false
+        },
+        {
+          label: 'OR', data: orData,
+          borderColor: '#B8914A', borderWidth: 2.5,
+          borderDash: [6, 3],
+          pointRadius: 0, tension: 0.3, fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2).replace('.',',')}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { maxTicksLimit: 10, color: '#8A8A82', font: { size: 11 } },
+          grid: { color: 'rgba(200,200,196,0.4)' },
+          title: { display: true, text: 'Prevalência nos não-expostos (p₀)', color: '#8A8A82', font: { size: 11 } }
+        },
+        y: {
+          ticks: { color: '#8A8A82', font: { size: 11 } },
+          grid: { color: 'rgba(200,200,196,0.4)' },
+          title: { display: true, text: 'Valor da medida', color: '#8A8A82', font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+p2prev.addEventListener('input', updateP2);
+p2rr.addEventListener('input', updateP2);
+updateP2();
+</script>
+</body>
+</html>
