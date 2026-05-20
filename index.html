@@ -395,9 +395,10 @@ footer {
         <div style="font-size:1rem;color:var(--gold);font-weight:bold;font-family:Arial,sans-serif;margin-top:4px;" id="oval">= 0,176</div>
       </div>
       <div class="stat">
-        <div class="stat-lbl">Diferen&ccedil;a relativa</div>
-        <div class="stat-fml">(chance &minus; risco) &divide; risco</div>
-        <div class="stat-val navy" id="diffval">+17,6%</div>
+        <div class="stat-lbl">Preval&ecirc;ncia atual</div>
+        <div class="stat-fml">doentes &divide; total &times; 100</div>
+        <div class="stat-val navy" id="diffval">15%</div>
+        <div style="font-size:0.75rem;color:var(--smoke);font-family:Arial,sans-serif;margin-top:4px;" id="diffnote">&#9650; acima da regra dos 10%</div>
       </div>
     </div>
 
@@ -793,7 +794,17 @@ function updateP1() {
   document.getElementById('rval').textContent  = '= ' + risk.toFixed(3).replace('.',',');
   document.getElementById('ofrac').innerHTML   = d + ' &divide; ' + h;
   document.getElementById('oval').textContent  = '= ' + odds.toFixed(3).replace('.',',');
-  document.getElementById('diffval').textContent = '+' + dp.toFixed(1).replace('.',',') + '%';
+
+  const prevPct = (risk * 100).toFixed(1).replace('.',',');
+  document.getElementById('diffval').textContent = prevPct + '%';
+  const noteEl = document.getElementById('diffnote');
+  if (risk <= 0.10) {
+    noteEl.textContent = '\u2714 dentro da regra dos 10%';
+    noteEl.style.color = '#27500A';
+  } else {
+    noteEl.textContent = '\u26A0 acima da regra dos 10%';
+    noteEl.style.color = '#7A3010';
+  }
 
   const vd = document.getElementById('v1');
   const rare = risk <= 0.10;
